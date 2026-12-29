@@ -103,7 +103,11 @@ static class Equilo2Setup
         else if (!cablePresent)
         {
             Console.WriteLine("VB-CABLE не найден — запускаю его установщик (подтверди окно UAC).");
-            string setup = Path.Combine(tmp, "VBCABLE_Setup_x64.exe");
+            // Разрядность подбираем по системе: на 32-битной Windows x64-установщик падает
+            string setup = Environment.Is64BitOperatingSystem
+                ? Path.Combine(tmp, "VBCABLE_Setup_x64.exe")
+                : Path.Combine(tmp, "VBCABLE_Setup.exe");
+            if (!File.Exists(setup)) setup = Path.Combine(tmp, "VBCABLE_Setup_x64.exe");
             if (!File.Exists(setup)) setup = Path.Combine(tmp, "VBCABLE_Setup.exe");
             if (!File.Exists(setup))
             {
