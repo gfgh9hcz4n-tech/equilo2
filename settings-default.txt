@@ -1,0 +1,13 @@
+lang=ru
+trayhint=1
+speech=157
+impact=110
+music=110
+level=100
+duck=1
+volume=95
+mode=custom
+night=0
+wason=1
+theme=auto
+autoon=1
