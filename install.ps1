@@ -1,8 +1,10 @@
 ﻿# install.ps1 — установка Equilo2 «с нуля».
-# Копирует готовую сборку в %LocalAppData%\Programs\Equilo, кладёт настройки
-# по умолчанию (settings-default.txt) в %AppData%\Equilo\settings.txt,
-# включает автозапуск и при отсутствии кабеля ставит VB-CABLE из
-# встроенного пакета (vendor\VBCABLE). Если settings.txt уже есть — он сохраняется.
+# Копирует готовую сборку в %LocalAppData%\Programs\Equilo, включает автозапуск
+# и при отсутствии кабеля ставит VB-CABLE из встроенного пакета (vendor\VBCABLE).
+# Настройки НЕ подставляем: приложение стартует с нейтральных значений (пресет
+# universal, язык определяется по системе), а юзер выбирает всё в интерфейсе —
+# при первом изменении они сохранятся в %AppData%\Equilo\settings.txt.
+# Существующие настройки (если ставил раньше) не затираются.
 #
 # Запуск (из корня репозитория):
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -11,7 +13,6 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot    = $PSScriptRoot
 $exeSrc      = Join-Path $repoRoot 'build\Equilo2.exe'
-$seedSrc     = Join-Path $repoRoot 'settings-default.txt'
 $installDir  = Join-Path $env:LOCALAPPDATA 'Programs\Equilo'
 $dataDir     = Join-Path $env:APPDATA 'Equilo'
 $exeDst      = Join-Path $installDir 'Equilo2.exe'
@@ -22,9 +23,6 @@ Write-Host '=== Установка Equilo2 ===' -ForegroundColor Green
 # --- 0. исходники на месте? ---
 if (-not (Test-Path -LiteralPath $exeSrc)) {
     throw ('Нет файла ' + $exeSrc + '. Собери его скриптом .\build.ps1')
-}
-if (-not (Test-Path -LiteralPath $seedSrc)) {
-    throw ('Нет файла ' + $seedSrc)
 }
 
 # --- 1. VB-CABLE (виртуальный кабель; без него обработка звука не работает) ---
@@ -83,12 +81,15 @@ New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
 Copy-Item -LiteralPath $exeSrc -Destination $exeDst -Force
 Write-Host ('Программа установлена: ' + $exeDst)
 
-# --- 4. настройки: кладём defaults только если их ещё нет ---
+# --- 4. настройки НЕ подставляем: юзер выберет всё сам в приложении ---
+# settings.txt не создаём — приложение стартует с нейтральных значений
+# (пресет universal, язык по системе, авто-включение выкл); при первом
+# изменении юзера оно сохранится в %AppData%\Equilo\settings.txt.
+# Существующий файл (если ставил раньше) не трогаем.
 if (Test-Path -LiteralPath $settingsDst) {
     Write-Host 'settings.txt уже есть — оставляю твои настройки (не затираю).'
 } else {
-    Copy-Item -LiteralPath $seedSrc -Destination $settingsDst
-    Write-Host ('Настройки по умолчанию записаны: ' + $settingsDst)
+    Write-Host 'Настройки не заданы — выбери режим, устройство и уровни в приложении.'
 }
 
 # --- 5. автозапуск в реестре ---
@@ -101,7 +102,7 @@ Write-Host 'Автозапуск включён (HKCU\...\Run\Equilo2).'
 Start-Process -FilePath $exeDst -ArgumentList '--tray'
 Write-Host 'Equilo2 запущен в трее.' -ForegroundColor Green
 Write-Host ''
-Write-Host 'Готово. Программа работает с настройками по умолчанию.'
+Write-Host 'Готово. Программа работает на нейтральных настройках — выбери своё в интерфейсе.'
 Write-Host 'Автовключение последнего режима: вкладка «Программа» → «Включать при запуске».'
 Write-Host 'Файл настроек: ' + $settingsDst
 if ($cableReboot) {
